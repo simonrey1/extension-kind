@@ -20,24 +20,13 @@ import podmanDesktop from '@podman-desktop/eslint-config';
 import globals from 'globals';
 import js from '@eslint/js';
 import typescriptLint from 'typescript-eslint';
-import importPlugin from 'eslint-plugin-import';
-import { fixupConfigRules, fixupPluginRules } from '@eslint/compat';
-import { fileURLToPath } from 'node:url';
-import path from 'node:path';
-import { FlatCompat } from '@eslint/eslintrc';
+import { importX } from 'eslint-plugin-import-x';
+import { fixupPluginRules } from '@eslint/compat';
 import unicorn from 'eslint-plugin-unicorn';
 import noNull from 'eslint-plugin-no-null';
 import sonarjs from 'eslint-plugin-sonarjs';
 import simpleImportSort from 'eslint-plugin-simple-import-sort';
 import fileProgress from 'eslint-plugin-file-progress';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const compat = new FlatCompat({
-  baseDirectory: __dirname,
-  recommendedConfig: js.configs.recommended,
-  allConfig: js.configs.all,
-});
 
 export default [
   ...podmanDesktop,
@@ -59,19 +48,21 @@ export default [
   js.configs.recommended,
   ...typescriptLint.configs.recommended,
   sonarjs.configs.recommended,
-  ...fixupConfigRules(compat.extends('plugin:import/recommended', 'plugin:import/typescript')),
   {
     plugins: {
       // compliant v10 plug-ins
       unicorn,
+      // same object as the one registered by @podman-desktop/eslint-config >= 0.1.3
+      import: importX,
       // non-compliant v10 plug-ins
       'file-progress': fixupPluginRules(fileProgress),
-      import: fixupPluginRules(importPlugin),
       'no-null': fixupPluginRules(noNull),
       'simple-import-sort': fixupPluginRules(simpleImportSort),
     },
     settings: {
-      'import/resolver': {
+      // eslint-plugin-import-x reads its settings from `import-x/*`
+      ...importX.flatConfigs.typescript.settings,
+      'import-x/resolver': {
         typescript: true,
         node: true,
 
@@ -144,6 +135,7 @@ export default [
 
       // disabled import/namespace rule as the plug-in is not fully compatible using the compat mode
       'import/namespace': 'off',
+      'import/export': 'error',
       'import/no-duplicates': 'error',
       'import/no-unresolved': 'off',
       'import/default': 'off',
